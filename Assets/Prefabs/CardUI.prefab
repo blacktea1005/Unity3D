@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3497994361792233377}
   - component: {fileID: 903569194939418735}
   - component: {fileID: 6107462863528521939}
+  - component: {fileID: 3657505393620233296}
   m_Layer: 5
   m_Name: CardUI
   m_TagString: Untagged
@@ -124,6 +125,26 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3657505393620233296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 376867738815589466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eedf599ed88101458023df56693f883, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CardUI
+  rankText: {fileID: 8569579154440660197}
+  suitText: {fileID: 1411100840963009656}
+  cardBackOverlay: {fileID: 1529268430466754605}
+  selectedBorder: {fileID: 8896988642101690704}
+  cardButton: {fileID: 6107462863528521939}
+  redSuitColor: {r: 0.85, g: 0.12, b: 0.15, a: 1}
+  blackSuitColor: {r: 0.1, g: 0.1, b: 0.12, a: 1}
+  selectedOffsetY: 20
 --- !u!1 &1529268430466754605
 GameObject:
   m_ObjectHideFlags: 0
