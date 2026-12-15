@@ -10,7 +10,7 @@ public enum ItemType
     CardShifterClip,  // 移牌夾
     RubbingPaper,     // 拓印紙
     Scissors,         // 碎牌剪
-    InkCloth          // 墨的擦身布（Boss「墨」掉落）
+    InkCloth          // 墨的擦拭布（Boss「墨」掉落）
 }
 
 [Serializable]
@@ -141,9 +141,9 @@ public static class ItemData
             ItemType.InkCloth,
             new ItemDefinition(
                 ItemType.InkCloth,
-                "墨的擦身布",
-                "點選 1 張可見且未鎖定的牌（手牌或公開牌），將點數 +1 或 -1（花色不變）。",
-                "【強化】點選 1 張可見且未鎖定的牌，可連續調整點數最多 2 格（+1 / -1）。",
+                "墨的擦拭布",
+                "【優先】點擊場上 1 張沾有墨汁的公開牌擦除墨汁並顯示原牌面；【場上無墨汁時】點選 1 張可見未鎖定的牌，點數 +1 或 -1。",
+                "【強化】直接擦除場上所有公開牌的墨汁；若場上已無墨汁，改為對 1 張可見未鎖定的牌調整點數最多 2 格。",
                 6,
                 isCommonShopItem: false)
         }

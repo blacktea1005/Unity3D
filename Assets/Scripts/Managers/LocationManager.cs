@@ -398,11 +398,11 @@ public class LocationManager : MonoBehaviour
             leaveShopButtonLabel.text = "進入下一場對戰";
         }
 
-        // 優先顯示尚未強化的道具，再補上已強化的道具
+        // 優先顯示尚未強化的「墨的擦拭布」，其次其餘尚未強化的道具，最後補上已強化的道具
         blacksmithSlotInventoryIndices.Clear();
         for (int i = 0; i < gm.Inventory.Count && blacksmithSlotInventoryIndices.Count < 3; i++)
         {
-            if (!gm.Inventory[i].IsUpgraded)
+            if (!gm.Inventory[i].IsUpgraded && gm.Inventory[i].Type == ItemType.InkCloth)
             {
                 blacksmithSlotInventoryIndices.Add(i);
             }
@@ -410,7 +410,15 @@ public class LocationManager : MonoBehaviour
 
         for (int i = 0; i < gm.Inventory.Count && blacksmithSlotInventoryIndices.Count < 3; i++)
         {
-            if (gm.Inventory[i].IsUpgraded)
+            if (!gm.Inventory[i].IsUpgraded && !blacksmithSlotInventoryIndices.Contains(i))
+            {
+                blacksmithSlotInventoryIndices.Add(i);
+            }
+        }
+
+        for (int i = 0; i < gm.Inventory.Count && blacksmithSlotInventoryIndices.Count < 3; i++)
+        {
+            if (gm.Inventory[i].IsUpgraded && !blacksmithSlotInventoryIndices.Contains(i))
             {
                 blacksmithSlotInventoryIndices.Add(i);
             }

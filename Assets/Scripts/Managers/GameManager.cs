@@ -19,6 +19,7 @@ public class GameManager : MonoBehaviour
         RubbingPaper_SelectSourceCard,
         RubbingPaper_SelectTargetCommunity,
         Scissors_SelectCommunityCard,
+        InkCloth_SelectInkedCard,
         InkCloth_SelectTargetCard,
         InkCloth_AdjustRank
     }
@@ -645,10 +646,10 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        // 若正在調整已消耗的擦身布第 2 格，先忽略點其他道具
+        // 若正在調整已消耗的擦拭布第 2 格，先忽略點其他道具
         if (targetMode == ItemTargetMode.InkCloth_AdjustRank && inkClothConsumed)
         {
-            uiManager?.UpdatePhaseMsg("請先完成【墨的擦身布】的點數調整，或按取消結束調整。");
+            uiManager?.UpdatePhaseMsg("請先完成【墨的擦拭布】的點數調整，或按取消結束調整。");
             return;
         }
 
@@ -707,8 +708,7 @@ public class GameManager : MonoBehaviour
                 break;
 
             case ItemType.InkCloth:
-                BeginTargetMode(slotIndex, item, ItemTargetMode.InkCloth_SelectTargetCard,
-                    $"【{item.GetDisplayName()}】請點選 1 張可見且未鎖定的牌（手牌或公開牌）調整點數。");
+                HandleInkClothSelected(slotIndex, item);
                 break;
         }
     }
@@ -721,6 +721,58 @@ public class GameManager : MonoBehaviour
 
         uiManager?.UpdatePhaseMsg(promptMessage);
         UpdateInteractionStates();
+    }
+
+    private void HandleInkClothSelected(int slotIndex, ItemInstance item)
+    {
+        // 優先效果：場上有被墨汁蓋住的公開牌時，執行擦除墨汁功能
+        if (HasAnyInkedCommunityCard())
+        {
+            if (item.IsUpgraded)
+            {
+                // 鐵匠升級效果：直接擦除場上所有公開牌的墨汁
+                int erasedCount = 0;
+                for (int i = 0; i < communitySlots.Length; i++)
+                {
+                    if (!communitySlots[i].IsRemoved && communitySlots[i].IsInked)
+                    {
+                        communitySlots[i].IsInked = false;
+                        if (i < communityCardUIs.Length && communityCardUIs[i] != null)
+                        {
+                            communityCardUIs[i].SetInked(false);
+                        }
+                        erasedCount++;
+                    }
+                }
+
+                inventory.RemoveAt(slotIndex);
+                UpdatePlayerHandRankPreview();
+                uiManager?.UpdatePhaseMsg($"使用【{item.GetDisplayName()}】！一次擦除了場上所有 {erasedCount} 張公開牌的墨汁！");
+                UpdateInteractionStates();
+                return;
+            }
+
+            BeginTargetMode(
+                slotIndex,
+                item,
+                ItemTargetMode.InkCloth_SelectInkedCard,
+                $"【{item.GetDisplayName()}】請點選場上 1 張沾有墨汁的公開牌，將墨汁擦除並顯示原牌面。");
+            return;
+        }
+
+        // 備用效果：場上完全沒有墨汁牌時，改為調整 1 張可見未鎖定牌的點數（+1 / -1）
+        // 若 inkClothAdjustPanel 未在 Inspector 綁定，安全略過備用面板避免報錯
+        if (inkClothAdjustPanel == null || rankPlusButton == null || rankMinusButton == null)
+        {
+            uiManager?.UpdatePhaseMsg("場上已無墨汁牌，且未綁定點數調整面板，已略過【墨的擦拭布】備用效果。");
+            return;
+        }
+
+        BeginTargetMode(
+            slotIndex,
+            item,
+            ItemTargetMode.InkCloth_SelectTargetCard,
+            $"【{item.GetDisplayName()}（備用效果）】場上已無墨汁，請點選 1 張可見且未鎖定的牌調整點數（+1 / -1）。");
     }
 
     private void ExecuteDealersBell(int slotIndex, ItemInstance item)
@@ -1014,6 +1066,27 @@ public class GameManager : MonoBehaviour
                 break;
             }
 
+            case ItemTargetMode.InkCloth_SelectInkedCard:
+            {
+                if (!slot.IsInked)
+                {
+                    uiManager?.UpdatePhaseMsg("這張公開牌沒有沾墨汁，請點選顯示「墨」的公開牌來擦除！");
+                    return;
+                }
+
+                slot.IsInked = false;
+                if (idx < communityCardUIs.Length && communityCardUIs[idx] != null)
+                {
+                    communityCardUIs[idx].SetInked(false);
+                }
+
+                string itemName = pendingItemInstance.GetDisplayName();
+                ConsumePendingItem();
+                UpdatePlayerHandRankPreview();
+                uiManager?.UpdatePhaseMsg($"【{itemName}】生效！已擦除第 {idx + 1} 張公開牌的墨汁，顯露出 {slot.Card}！");
+                break;
+            }
+
             case ItemTargetMode.InkCloth_SelectTargetCard:
                 if (slot.IsLocked)
                 {
@@ -1023,7 +1096,7 @@ public class GameManager : MonoBehaviour
 
                 if (slot.IsInked)
                 {
-                    uiManager?.UpdatePhaseMsg("沾有墨汁的公開牌無法以【墨的擦身布】調整點數！");
+                    uiManager?.UpdatePhaseMsg("沾有墨汁的公開牌無法以【墨的擦拭布】調整點數！");
                     return;
                 }
 
@@ -1034,6 +1107,14 @@ public class GameManager : MonoBehaviour
 
     private void BeginInkClothAdjust(bool isPlayerCard, int idx)
     {
+        if (inkClothAdjustPanel == null || rankPlusButton == null || rankMinusButton == null)
+        {
+            ResetItemTargetState();
+            uiManager?.UpdatePhaseMsg("未綁定點數調整面板，已略過【墨的擦拭布】備用調整。");
+            UpdateInteractionStates();
+            return;
+        }
+
         ClearAllCardSelections();
         inkClothTargetIsPlayerCard = isPlayerCard;
         inkClothTargetIndex = idx;
@@ -1108,7 +1189,7 @@ public class GameManager : MonoBehaviour
 
         if (inkClothRemainingSteps <= 0)
         {
-            string itemName = pendingItemInstance != null ? pendingItemInstance.GetDisplayName() : "墨的擦身布";
+            string itemName = pendingItemInstance != null ? pendingItemInstance.GetDisplayName() : "墨的擦拭布";
             ResetItemTargetState();
             uiManager?.UpdatePhaseMsg($"【{itemName}】生效！已將 {oldText} 改寫為 {targetCard}。");
             UpdateInteractionStates();
@@ -1155,7 +1236,7 @@ public class GameManager : MonoBehaviour
 
         bool wasFinishedUpgradedCloth = targetMode == ItemTargetMode.InkCloth_AdjustRank && inkClothConsumed;
         ResetItemTargetState();
-        uiManager?.UpdatePhaseMsg(wasFinishedUpgradedCloth ? "已完成【墨的擦身布+】調整。" : "已取消道具操作。");
+        uiManager?.UpdatePhaseMsg(wasFinishedUpgradedCloth ? "已完成【墨的擦拭布+】調整。" : "已取消道具操作。");
         UpdateInteractionStates();
     }
 
@@ -1194,15 +1275,12 @@ public class GameManager : MonoBehaviour
 
     private void SetInkClothControlsVisible(bool visible)
     {
-        if (inkClothAdjustPanel != null)
+        if (inkClothAdjustPanel == null)
         {
-            inkClothAdjustPanel.SetActive(visible);
+            return;
         }
-        else
-        {
-            if (rankPlusButton != null) rankPlusButton.gameObject.SetActive(visible);
-            if (rankMinusButton != null) rankMinusButton.gameObject.SetActive(visible);
-        }
+
+        inkClothAdjustPanel.SetActive(visible);
 
         if (inkClothHintText != null)
         {
@@ -1270,6 +1348,7 @@ public class GameManager : MonoBehaviour
             targetMode == ItemTargetMode.RubbingPaper_SelectSourceCard ||
             targetMode == ItemTargetMode.RubbingPaper_SelectTargetCommunity ||
             targetMode == ItemTargetMode.Scissors_SelectCommunityCard ||
+            targetMode == ItemTargetMode.InkCloth_SelectInkedCard ||
             targetMode == ItemTargetMode.InkCloth_SelectTargetCard);
 
         if (communityCardUIs != null)
@@ -1427,13 +1506,13 @@ public class GameManager : MonoBehaviour
 
         yield return new WaitForSeconds(showdownResultDelay);
 
-        // 6. 第 1 次相遇劇情掉落：墨首次輸掉一手時贈送「墨的擦身布」
+        // 6. 第 1 次相遇劇情掉落：墨首次輸掉一手時贈送「墨的擦拭布」
         if (bossLostThisHand && inkEncounterCount == 1 && !hasDroppedInkCloth)
         {
             hasDroppedInkCloth = true;
             GrantStoryInkCloth();
             uiManager?.UpdatePhaseMsg(
-                "墨擦拭觸手並將灰布推向你：「給你。你那邊也沾到了。」（獲得專屬道具【墨的擦身布】！）");
+                "墨擦拭觸手並將灰布推向你：「給你。你那邊也沾到了。」（獲得專屬道具【墨的擦拭布】！）");
             yield return new WaitForSeconds(showdownResultDelay);
         }
 
